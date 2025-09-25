@@ -4,7 +4,9 @@ import axios from "axios"
 import { toast } from "react-toastify";
 
 export default function Stock() {
-    const [open, setOpen] = useState(false); // modal state
+    const [open, setOpen] = useState(false);
+    const [billOpen, setBillOpen] = useState(false);
+    const [billData, setBillData] = useState(null);
 
     let [categories, setCategories] = useState([]);
     let [stockList, setStockList] = useState([])
@@ -118,6 +120,25 @@ export default function Stock() {
         return cat ? cat.category : "Unknown";
     };
 
+    const openBill = (item) => {
+        const price = parseFloat(item.price);
+        const gstAmount = price * 0.18;
+        const pricePerItem = price + gstAmount;
+        const totalPrice = pricePerItem * parseInt(item.stock);
+
+        setBillData({
+            company: item.company,
+            product: item.product,
+            category: getCategoryName(item.category),
+            stock: item.stock,
+            basePrice: item.price,
+            gstAmount,
+            pricePerItem,
+            totalPrice,
+        });
+        setBillOpen(true); 
+    };
+
 
     return (
         <div className="min-h-screen bg-gray-200">
@@ -161,6 +182,9 @@ export default function Stock() {
                                 <th scope="col" className="px-15 py-3">
                                     Action
                                 </th>
+                                <th scope="col" className="px-6 py-3">
+                                    Generate Invoice
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -176,6 +200,11 @@ export default function Stock() {
                                             <button onClick={() => { editRow(item._id); setOpen(true); }} className="py-1 px-2 text-sm font-medium rounded-lg bg-blue-500 text-white hover:bg-blue-600 mx-3">Edit</button>
 
                                             <button onClick={() => { deleteRow(item._id) }} className="py-1 px-2 text-sm font-medium rounded-lg bg-red-500 text-white hover:bg-red-600">Delete</button>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <button onClick={() => openBill(item)} className="py-1 px-2 text-sm font-medium rounded-lg bg-green-500 text-white hover:bg-green-600">
+                                                Generate Bill
+                                            </button>
                                         </td>
                                     </tr>
                                 ))
@@ -240,6 +269,86 @@ export default function Stock() {
                     </div>
                 </div>
             )}
+
+
+            {/* Bill Opening Model */}
+            {billOpen && billData && (
+                <div className="fixed inset-0 flex items-center justify-center bg-gray-900/40 z-50">
+                    <div className="bg-white rounded-xl shadow-lg p-8 w-[600px] relative">
+                       
+                        <button onClick={() => setBillOpen(false)} className="absolute top-2 right-4 text-gray-500 hover:text-gray-800">
+                            ✕
+                        </button>
+
+                        <div className="flex justify-between items-center border-b pb-4 mb-4">
+                            <h2 className="text-2xl font-bold text-gray-800">INVOICE</h2>
+                            <div className="text-right text-sm text-gray-600">
+                                <p>Date: {new Date().toLocaleDateString()}</p>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-between mb-6 text-sm text-gray-700">
+                            <div>
+                                <p className="font-semibold">From:</p>
+                                <p>Company: {billData.company}</p>
+                            </div>
+                        </div>
+
+                        <table className="w-full border border-gray-300 mb-6 text-sm">
+                            <thead>
+                                <tr className="bg-gray-100">
+                                    <th className="border px-3 py-2 text-left">Item</th>
+                                    <th className="border px-3 py-2">Category</th>
+                                    <th className="border px-3 py-2">Qty</th>
+                                    <th className="border px-3 py-2">Price</th>
+                                    <th className="border px-3 py-2">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td className="border px-3 py-2">{billData.product}</td>
+                                    <td className="border px-3 py-2">{billData.category}</td>
+                                    <td className="border px-3 py-2 text-center">{billData.stock}</td>
+                                    <td className="border px-3 py-2 text-right">₹{billData.basePrice}</td>
+                                    <td className="border px-3 py-2 text-right">
+                                        ₹{(billData.basePrice * billData.stock)}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                      
+                        <div className="flex justify-end text-sm">
+                            <table className="w-1/2">
+                                <tbody>
+                                    <tr>
+                                        <td className="px-3 py-2 text-gray-600">Base Price:</td>
+                                        <td className="px-3 py-2 text-right">₹{billData.basePrice}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 text-gray-600">GST (18%):</td>
+                                        <td className="px-3 py-2 text-right">₹{billData.gstAmount}</td>
+                                    </tr>
+                                    <tr className="border-t">
+                                        <td className="px-3 py-2 text-gray-600">Price Per Item :</td>
+                                        <td className="px-3 py-2 font-bold text-lg text-right">₹{billData.pricePerItem}</td>
+                                    </tr>
+                                    <tr className="border-t">
+                                        <td className="px-3 py-2 font-bold text-lg">Final Total:</td>
+                                        <td className="px-3 py-2 font-bold text-lg text-right">₹{billData.totalPrice}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="mt-6 text-xs text-gray-500 text-center">
+                            <p>Thank you for your business!</p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+
         </div>
     );
 }
